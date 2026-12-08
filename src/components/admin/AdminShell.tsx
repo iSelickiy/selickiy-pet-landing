@@ -6,7 +6,6 @@ import { signOut } from 'next-auth/react'
 import { useEffect, useState } from 'react'
 import {
   ArrowSquareOut,
-  BookOpen,
   Briefcase,
   FileHtml,
   FolderOpen,
@@ -32,7 +31,6 @@ const groups = [
   {
     label: 'Инфраструктура',
     items: [
-      { href: '/admin/obsidian', label: 'Obsidian', icon: BookOpen },
       { href: '/admin/server', label: 'Сервер', icon: HardDrives },
     ],
   },

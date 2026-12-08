@@ -13,7 +13,7 @@ beforeEach(() => {
 
 describe('infrastructure API authorization', () => {
   it('accepts a same-host mutation behind a reverse proxy', async () => {
-    const request = new Request('http://internal:3000/api/admin/vaults', {
+    const request = new Request('http://internal:3000/api/admin/containers/hello-world/actions', {
       method: 'POST',
       headers: { Origin: 'https://selickiy.space', Host: 'selickiy.space' },
     })
@@ -21,7 +21,7 @@ describe('infrastructure API authorization', () => {
   })
 
   it('rejects a cross-origin mutation', async () => {
-    const request = new Request('https://selickiy.space/api/admin/vaults', {
+    const request = new Request('https://selickiy.space/api/admin/containers/hello-world/actions', {
       method: 'POST',
       headers: { Origin: 'https://evil.example' },
     })
@@ -30,7 +30,7 @@ describe('infrastructure API authorization', () => {
   })
 
   it('rejects a malformed origin instead of throwing', async () => {
-    const request = new Request('https://selickiy.space/api/admin/vaults', {
+    const request = new Request('https://selickiy.space/api/admin/containers/hello-world/actions', {
       method: 'POST',
       headers: { Origin: 'not a valid origin' },
     })

@@ -36,11 +36,11 @@ Health: `GET /api/health`. Ответ 200 возможен только при �
 
 ## Инфраструктурная админка
 
-- `/admin/obsidian` создаёт независимые CouchDB database/user для Self-hosted LiveSync и показывает занимаемое место. Setup URI, пароли, E2EE passphrase и recovery code выдаются только один раз и не сохраняются в PostgreSQL.
 - `/admin/server` показывает память, диск и контейнеры BIGVPS, позволяет запускать, останавливать и перезапускать незащищённые контейнеры без удаления данных.
-- Внутренний `bigvps-control` находится в `infra/control-plane`, на VPS развёрнут в `/opt/bigvps/apps/bigvps-control`. Он не имеет host-портов и Traefik-маршрутов, доступен только из Docker networks лендинга и Obsidian.
+- Внутренний `bigvps-control` находится в `infra/control-plane`, на VPS развёрнут в `/opt/bigvps/apps/bigvps-control`. Он не имеет host-портов и Traefik-маршрутов, доступен только из Docker network лендинга.
 - Next.js обращается к control-plane по bearer token из `CONTROL_PLANE_TOKEN`; публичные API дополнительно требуют NextAuth admin session, а мутации проверяют Origin.
 - `bigvps-control`, CouchDB, app/db/migrate лендинга и Traefik защищены от действий через UI. Docker socket не подключается к контейнеру лендинга.
+- Self-hosted LiveSync работает как отдельный сервис; управление vault’ами через админку лендинга отсутствует.
 - Старый BIGVPS Admin остаётся отдельным fallback и этим deployment не управляется.
 
 ## Deploy

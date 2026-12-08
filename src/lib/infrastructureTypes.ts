@@ -1,23 +1,3 @@
-export interface VaultSummary {
-  name: string
-  database: string
-  documents: number
-  sizeBytes: number
-  status: 'ready'
-}
-
-export interface VaultAccessKit {
-  name: string
-  database: string
-  username: string
-  password: string
-  encryptionPassphrase: string
-  setupUri: string
-  setupPassphrase: string
-  recoveryCode: string
-  expiresAt: string | null
-}
-
 export interface ServiceSummary {
   name: string
   image: string

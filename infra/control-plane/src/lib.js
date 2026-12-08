@@ -8,30 +8,6 @@ export class HttpError extends Error {
   }
 }
 
-export function normalizeVaultSlug(value) {
-  const slug = String(value || '').trim().toLowerCase()
-  if (!/^[a-z][a-z0-9](?:[a-z0-9-]{0,27}[a-z0-9])?$/.test(slug)) {
-    throw new HttpError(400, 'Slug: 2–30 символов, латиница, цифры и дефис', 'INVALID_VAULT_SLUG')
-  }
-  return slug
-}
-
-export function vaultIdentifiers(slug) {
-  return { database: `obsidian-${slug}`, username: `vault-${slug}` }
-}
-
-export function parseSetupOutput(output) {
-  const lines = String(output).split(/\r?\n/).map((line) => line.trim())
-  const setupUri = lines.find((line) => line.startsWith('obsidian://setuplivesync?settings='))
-  const setupPassphrase = lines.find((line) => line.startsWith('Your passphrase for the Setup URI is:'))?.replace('Your passphrase for the Setup URI is:', '').trim()
-  const recoveryCode = lines.find((line) => line.startsWith('ID recovery code:'))?.replace('ID recovery code:', '').trim()
-  const expiresAt = lines.find((line) => line.startsWith('Ephemeral: usable until'))?.replace('Ephemeral: usable until', '').trim()
-  if (!setupUri || !setupPassphrase || !recoveryCode) {
-    throw new HttpError(502, 'Не удалось разобрать ответ генератора Setup URI', 'SETUP_URI_PARSE_ERROR')
-  }
-  return { setupUri, setupPassphrase, recoveryCode, expiresAt: expiresAt || null }
-}
-
 export function tokensMatch(received, expected) {
   const left = Buffer.from(String(received || ''))
   const right = Buffer.from(String(expected || ''))
@@ -58,8 +34,4 @@ export function assertContainerAction(name, action) {
   if (protectedContainers.has(String(name).replace(/^\//, ''))) {
     throw new HttpError(409, 'Этот контейнер защищён от действий через админку', 'PROTECTED_CONTAINER')
   }
-}
-
-export function isVaultDatabase(name) {
-  return name === 'obsidiannotes' || /^obsidian-[a-z][a-z0-9-]+$/.test(name)
 }

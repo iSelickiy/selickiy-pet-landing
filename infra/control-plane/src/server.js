@@ -2,14 +2,9 @@ import express from 'express'
 import Docker from 'dockerode'
 import fs from 'node:fs/promises'
 import os from 'node:os'
-import { listVaults } from './couchdb.js'
-import { createVault } from './vaults.js'
 import { assertContainerAction, HttpError, tokensMatch } from './lib.js'
 
-const required = ['CONTROL_PLANE_TOKEN', 'COUCHDB_ADMIN_USER', 'COUCHDB_ADMIN_PASSWORD']
-for (const name of required) {
-  if (!process.env[name]) throw new Error(`${name} is required`)
-}
+if (!process.env.CONTROL_PLANE_TOKEN) throw new Error('CONTROL_PLANE_TOKEN is required')
 
 const app = express()
 const docker = new Docker({ socketPath: '/var/run/docker.sock' })
@@ -32,14 +27,6 @@ app.use('/v1', (request, response, next) => {
 const asyncRoute = (handler) => async (request, response, next) => {
   try { await handler(request, response) } catch (error) { next(error) }
 }
-
-app.get('/v1/vaults', asyncRoute(async (_request, response) => {
-  response.json({ vaults: await listVaults() })
-}))
-
-app.post('/v1/vaults', asyncRoute(async (request, response) => {
-  response.status(201).json({ vault: await createVault(request.body?.slug) })
-}))
 
 app.get('/v1/server', asyncRoute(async (_request, response) => {
   const [containers, disk] = await Promise.all([

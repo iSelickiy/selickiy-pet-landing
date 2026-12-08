@@ -1,4 +1,4 @@
-import type { ContainerAction, ServerOverview, VaultAccessKit, VaultSummary } from '@/lib/infrastructureTypes'
+import type { ContainerAction, ServerOverview } from '@/lib/infrastructureTypes'
 
 export class ControlPlaneError extends Error {
   status: number
@@ -49,19 +49,6 @@ export async function controlPlaneRequest<T>(path: string, init: RequestInit = {
     throw new ControlPlaneError(response.status, message, code)
   }
   return response.json() as Promise<T>
-}
-
-export async function getVaults() {
-  const result = await controlPlaneRequest<{ vaults: VaultSummary[] }>('/v1/vaults')
-  return result.vaults
-}
-
-export async function createVault(slug: string) {
-  const result = await controlPlaneRequest<{ vault: VaultAccessKit }>('/v1/vaults', {
-    method: 'POST',
-    body: JSON.stringify({ slug }),
-  }, 150000)
-  return result.vault
 }
 
 export function getServerOverview() {

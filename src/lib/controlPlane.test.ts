@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ControlPlaneError, controlPlaneRequest, createVault, getVaults } from '@/lib/controlPlane'
+import { ControlPlaneError, controlPlaneRequest, getServerOverview, runContainerAction } from '@/lib/controlPlane'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -8,31 +8,31 @@ afterEach(() => {
 
 describe('controlPlane client', () => {
   it('fails closed when internal configuration is missing', async () => {
-    await expect(getVaults()).rejects.toMatchObject({ status: 503, code: 'CONTROL_PLANE_NOT_CONFIGURED' })
+    await expect(getServerOverview()).rejects.toMatchObject({ status: 503, code: 'CONTROL_PLANE_NOT_CONFIGURED' })
   })
 
-  it('uses the service token and returns vault data', async () => {
+  it('uses the service token and returns server data', async () => {
     vi.stubEnv('CONTROL_PLANE_URL', 'http://bigvps-control:3100/')
     vi.stubEnv('CONTROL_PLANE_TOKEN', 'internal-token')
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ vaults: [{ name: 'personal', database: 'obsidiannotes', documents: 1, sizeBytes: 10, status: 'ready' }] }))
-    const vaults = await getVaults()
-    expect(vaults).toHaveLength(1)
-    expect(fetchMock).toHaveBeenCalledWith('http://bigvps-control:3100/v1/vaults', expect.objectContaining({ cache: 'no-store', headers: expect.objectContaining({ Authorization: 'Bearer internal-token' }) }))
+    const overview = { resources: { memory: { total: 1, used: 1 }, disk: { total: 1, used: 1 } }, services: [] }
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(overview))
+    await expect(getServerOverview()).resolves.toEqual(overview)
+    expect(fetchMock).toHaveBeenCalledWith('http://bigvps-control:3100/v1/server', expect.objectContaining({ cache: 'no-store', headers: expect.objectContaining({ Authorization: 'Bearer internal-token' }) }))
   })
 
-  it('sends only a validated slug when creating a vault', async () => {
+  it('sends container actions to the control plane', async () => {
     vi.stubEnv('CONTROL_PLANE_URL', 'http://control:3100')
     vi.stubEnv('CONTROL_PLANE_TOKEN', 'token')
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ vault: { name: 'work' } }, { status: 201 }))
-    await expect(createVault('work')).resolves.toEqual({ name: 'work' })
-    expect(fetchMock).toHaveBeenCalledWith('http://control:3100/v1/vaults', expect.objectContaining({ method: 'POST', body: JSON.stringify({ slug: 'work' }), signal: expect.any(AbortSignal) }))
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ success: true, name: 'hello-world', action: 'restart' }))
+    await expect(runContainerAction('hello-world', 'restart')).resolves.toEqual({ success: true, name: 'hello-world', action: 'restart' })
+    expect(fetchMock).toHaveBeenCalledWith('http://control:3100/v1/containers/hello-world/actions', expect.objectContaining({ method: 'POST', body: JSON.stringify({ action: 'restart' }), signal: expect.any(AbortSignal) }))
   })
 
   it('preserves safe control-plane errors', async () => {
     vi.stubEnv('CONTROL_PLANE_URL', 'http://control:3100')
     vi.stubEnv('CONTROL_PLANE_TOKEN', 'token')
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ error: { code: 'VAULT_EXISTS', message: 'Такой vault уже существует' } }, { status: 409 }))
-    await expect(createVault('work')).rejects.toEqual(new ControlPlaneError(409, 'Такой vault уже существует', 'VAULT_EXISTS'))
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ error: { code: 'PROTECTED_CONTAINER', message: 'Контейнер защищён' } }, { status: 409 }))
+    await expect(runContainerAction('traefik', 'restart')).rejects.toEqual(new ControlPlaneError(409, 'Контейнер защищён', 'PROTECTED_CONTAINER'))
   })
 
   it('maps network failures to a temporary availability error', async () => {
