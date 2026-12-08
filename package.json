@@ -56,6 +56,8 @@
   },
   "overrides": {
     "@hono/node-server": "1.19.13",
+    "cross-spawn": "7.1.1",
+    "effect": "3.22.1",
     "fast-uri": "3.1.9",
     "hono": "4.12.25",
     "postcss": "8.5.27",
