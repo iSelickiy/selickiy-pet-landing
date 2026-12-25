@@ -43,6 +43,14 @@ Health: `GET /api/health`. Ответ 200 возможен только при �
 - Self-hosted LiveSync работает как отдельный сервис; управление vault’ами через админку лендинга отсутствует.
 - Старый BIGVPS Admin остаётся отдельным fallback и этим deployment не управляется.
 
+## Универсальный MCP OAuth прокси (раздел «MCP и OAuth»)
+
+- `/admin/mcp` — универсальный конструктор подключений к любым внешним OAuth/MCP-серверам (одинаковая форма и движок для любого инструмента, без специальных веток под отдельные сервисы; в форме есть необязательные подсказки-шаблоны только для заполнения видимых полей). Позволяет настроить OAuth провайдера (в т.ч. авто-discovery), получить токен (стандартный вход OAuth Authorization Code + PKCE с авто-refresh или универсальная ручная вставка кода/токена), загрузить список ручек, включать/отключать их и проверять вызовом прямо из админки.
+- Для внешних клиентов (ChatGPT, Claude Code, MCP Inspector) каждая интеграция публикует Streamable HTTP эндпоинт `/mcp/<slug>` под встроенным OAuth 2.1 сервером лендинга на том же домене (`issuer` автоматически из `NEXTAUTH_URL`, в production `https://selickiy.space`). Discovery: `/.well-known/oauth-authorization-server` (RFC 8414) и `/.well-known/oauth-protected-resource/...` (RFC 9728); endpoints `/oauth/authorize` (+ `/oauth/consent`), `/oauth/token`, `/oauth/register` (DCR), `/oauth/revoke`.
+- OAuth клиентского подключения и токен провайдера разделены (без token passthrough): клиент получает opaque Bearer/refresh токены прокси (в БД только SHA-256 хэши), а прокси обращается к upstream со своим сохранённым токеном в настроенной схеме заголовка (`Bearer`/`OAuth`/без токена) с авто-продлением по `refresh_token`.
+- Данные хранятся в 10 новых таблицах `Mcp*` в PostgreSQL (строго аддитивная миграция). Upstream токены и `client_secret` шифруются AES-256-GCM ключом, автоматически выводимым через HKDF-SHA256 из уже существующего `NEXTAUTH_SECRET` — новых переменных окружения, GitHub Secrets или ручных ключей на сервере не требуется.
+- Подтверждение OAuth-клиентов требует NextAuth-сессии администратора (проверка email в `ADMIN_EMAILS` при каждом запросе, проверка `Origin`/`Sec-Fetch-Site` на мутациях). Деплой выполняется через GitHub (`push` в `main` → зелёный `CI` с интеграционными тестами на PostgreSQL 16 → `Deploy BIGVPS`). Подробный runbook: [docs/mcp-oauth-proxy.md](mcp-oauth-proxy.md).
+
 ## Deploy
 
 Сохранённый CI выполняет generate, lint, typecheck, tests, build и audit. После успешного CI для `main` отдельный workflow собирает immutable release прямо на BIGVPS, запускает one-shot `prisma migrate deploy`, проверяет внутренний и HTTPS health и переключает `current`. При ошибке выполняется rollback предыдущего app image; volumes и миграции БД не откатываются.
@@ -57,4 +65,5 @@ Health: `GET /api/health`. Ответ 200 возможен только при �
 
 - [Deploy runbook](deploy-runbook.md)
 - [Production maintenance](production-maintenance.md)
+- [MCP OAuth прокси](mcp-oauth-proxy.md)
 - [Custom pages specification](superpowers/specs/2026-04-04-custom-pages.md)

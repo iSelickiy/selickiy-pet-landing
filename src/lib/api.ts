@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { ZodError, type ZodType } from 'zod'
-import { authOptions } from '@/lib/auth'
+import { authOptions, isAllowedAdminEmail } from '@/lib/auth'
 
 export type ApiErrorCode =
   | 'UNAUTHORIZED'
@@ -26,7 +26,8 @@ export function apiError(
 }
 
 export async function requireAdmin() {
-  return Boolean(await getServerSession(authOptions))
+  const session = await getServerSession(authOptions)
+  return isAllowedAdminEmail(session?.user?.email)
 }
 
 export async function parseJson<T>(request: Request, schema: ZodType<T>): Promise<T> {

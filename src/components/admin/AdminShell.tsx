@@ -12,6 +12,7 @@ import {
   HardDrives,
   ImageSquare,
   List,
+  PlugsConnected,
   SignOut,
   UserCircle,
   X,
@@ -32,6 +33,12 @@ const groups = [
     label: 'Инфраструктура',
     items: [
       { href: '/admin/server', label: 'Сервер', icon: HardDrives },
+    ],
+  },
+  {
+    label: 'Интеграции',
+    items: [
+      { href: '/admin/mcp', label: 'MCP и OAuth', icon: PlugsConnected },
     ],
   },
 ]

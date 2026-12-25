@@ -5,10 +5,12 @@ import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 import { GoogleLogo, LockKey, ArrowLeft } from '@phosphor-icons/react'
 import Link from 'next/link'
+import { safeAdminCallbackUrl } from '@/lib/authRedirect'
 
 function LoginContent() {
   const searchParams = useSearchParams()
   const error = searchParams.get('error')
+  const callbackUrl = safeAdminCallbackUrl(searchParams.get('callbackUrl'))
 
   return (
     <main className="sidebar-bg min-h-screen px-5 py-8">
@@ -28,7 +30,7 @@ function LoginContent() {
         )}
 
         <button
-          onClick={() => signIn('google', { callbackUrl: '/admin/profile' })}
+          onClick={() => signIn('google', { callbackUrl })}
           className="focus-ring mt-6 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800"
         >
           <GoogleLogo size={21} weight="bold" /> Войти через Google

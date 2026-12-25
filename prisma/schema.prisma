@@ -110,3 +110,226 @@ model SocialLink {
 
   @@index([sortOrder])
 }
+
+model McpIntegration {
+  id                     String    @id @default(cuid())
+  slug                   String    @unique
+  name                   String
+  description            String    @default("")
+  enabled                Boolean   @default(false)
+  upstreamUrl            String
+  upstreamAuthScheme     String    @default("Bearer")
+  oauthClientId          String    @default("")
+  oauthClientSecretEnc   String?
+  authorizeUrl           String    @default("")
+  tokenUrl               String    @default("")
+  upstreamScopes         String    @default("")
+  upstreamRedirectUri    String    @default("")
+  userInfoUrl            String    @default("")
+  extraAuthParams        String    @default("")
+  providerAccessUrl      String    @default("")
+  loginHint              String    @default("")
+  forceConfirm           Boolean   @default(false)
+  allowPrivateUpstream   Boolean   @default(false)
+  upstreamMode           String?
+  accessTokenEnc         String?
+  refreshTokenEnc        String?
+  tokenExpiresAt         DateTime?
+  tokenScopes            String    @default("")
+  subjectLogin           String?
+  subjectId              String?
+  credentialStatus       String    @default("disconnected")
+  lastErrorCode          String?
+  lastCheckedAt          DateTime?
+  credentialsVersion     Int       @default(0)
+  lastSyncedAt           DateTime?
+  defaultScopes          String    @default("mcp:read")
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  tools                  McpTool[]
+  grants                 McpOAuthGrant[]
+  tokens                 McpToken[]
+  codes                  McpAuthorizationCode[]
+  oauthRequests          McpOAuthRequest[]
+  attempts               McpOAuthAttempt[]
+
+  @@index([enabled])
+}
+
+model McpTool {
+  id              String         @id @default(cuid())
+  integrationId   String
+  integration     McpIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  name            String
+  title           String?
+  description     String         @default("")
+  inputSchemaJson String         @default("{}")
+  definitionJson  String         @default("{}")
+  isReadOnly      Boolean        @default(false)
+  enabled         Boolean        @default(false)
+  customized      Boolean        @default(false)
+  lastSeenAt      DateTime       @default(now())
+
+  @@unique([integrationId, name])
+  @@index([integrationId, enabled])
+}
+
+model McpOAuthClient {
+  id                      String   @id @default(cuid())
+  clientId                String   @unique
+  kind                    String   @default("dcr")
+  clientName              String   @default("MCP client")
+  redirectUris            String
+  tokenEndpointAuthMethod String   @default("none")
+  clientSecretHash        String?
+  clientIdIssuedAt        DateTime @default(now())
+  disabledAt              DateTime?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  oauthRequests           McpOAuthRequest[]
+  grants                  McpOAuthGrant[]
+  tokens                  McpToken[]
+  codes                   McpAuthorizationCode[]
+
+  @@index([kind, createdAt])
+  @@index([disabledAt])
+}
+
+model McpOAuthRequest {
+  id            String         @id
+  clientRefId   String
+  client        McpOAuthClient @relation(fields: [clientRefId], references: [id], onDelete: Cascade)
+  integrationId String
+  integration   McpIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  subjectEmail  String
+  redirectUri   String
+  codeChallenge String
+  scopes        String
+  state         String?
+  resource      String
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime       @default(now())
+
+  @@index([expiresAt])
+}
+
+model McpOAuthGrant {
+  id            String                @id @default(cuid())
+  clientRefId   String
+  client        McpOAuthClient        @relation(fields: [clientRefId], references: [id], onDelete: Cascade)
+  integrationId String
+  integration   McpIntegration        @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  subjectEmail  String
+  scopes        String
+  resource      String
+  redirectUri   String
+  expiresAt     DateTime?
+  revokedAt     DateTime?
+  lastUsedAt    DateTime?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  tokens        McpToken[]
+  codes         McpAuthorizationCode[]
+
+  @@index([clientRefId, integrationId, revokedAt])
+  @@index([integrationId, revokedAt])
+  @@index([subjectEmail, revokedAt])
+}
+
+model McpToken {
+  id              String         @id @default(cuid())
+  tokenHash       String         @unique
+  kind            String
+  clientRefId     String
+  client          McpOAuthClient @relation(fields: [clientRefId], references: [id], onDelete: Cascade)
+  grantId         String
+  grant           McpOAuthGrant  @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  integrationId   String
+  integration     McpIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  familyId        String
+  codeId          String?
+  resource        String
+  scopes         String
+  expiresAt       DateTime
+  familyExpiresAt DateTime?
+  usedAt          DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([grantId, kind, revokedAt])
+  @@index([familyId])
+  @@index([clientRefId, revokedAt])
+  @@index([integrationId, expiresAt])
+  @@index([codeId])
+  @@index([expiresAt])
+}
+
+model McpAuthorizationCode {
+  id            String         @id @default(cuid())
+  codeHash      String         @unique
+  clientRefId   String
+  client        McpOAuthClient @relation(fields: [clientRefId], references: [id], onDelete: Cascade)
+  grantId       String
+  grant         McpOAuthGrant  @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  integrationId String
+  integration   McpIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  redirectUri   String
+  codeChallenge String
+  scopes        String
+  resource      String
+  subjectEmail  String
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime       @default(now())
+
+  @@index([expiresAt])
+  @@index([grantId])
+}
+
+model McpOAuthAttempt {
+  id               String         @id
+  integrationId    String
+  integration      McpIntegration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  createdByEmail   String
+  clientIdSnapshot String         @default("")
+  redirectUri      String
+  codeVerifierEnc  String
+  stateHash        String         @unique
+  flowMode         String         @default("callback")
+  expiresAt        DateTime
+  consumedAt       DateTime?
+  createdAt        DateTime       @default(now())
+
+  @@index([integrationId, expiresAt])
+}
+
+model McpAuditEvent {
+  id              String   @id @default(cuid())
+  integrationId   String?
+  integrationSlug String?
+  clientId        String?
+  grantId         String?
+  eventType       String
+  toolName        String?
+  outcome         String
+  detailCode      String?
+  durationMs      Int?
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([integrationId, createdAt])
+  @@index([clientId, createdAt])
+}
+
+model McpRateLimitBucket {
+  keyHash     String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([keyHash, windowStart])
+}

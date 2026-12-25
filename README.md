@@ -37,8 +37,13 @@ npm audit --omit=dev --audit-level=high
 - `PUT /api/contact-buttons` — bulk сохранение
 - mutation errors → `{ error: { code, message, fields? } }`
 
+## MCP и OAuth прокси
+
+В админке `/admin/mcp` можно подключить любой внешний OAuth/MCP-сервис через одну универсальную форму и получить ссылку с OAuth 2.1 для ChatGPT. Дополнительных переменных окружения для шифрования не нужно — ключ автоматически выводится из `NEXTAUTH_SECRET`. Инструкция — [docs/mcp-oauth-proxy.md](docs/mcp-oauth-proxy.md).
+
 ## Documentation
 
 - [Project overview](docs/project-overview.md)
 - [Deploy runbook](docs/deploy-runbook.md)
 - [Production maintenance](docs/production-maintenance.md)
+- [MCP OAuth прокси](docs/mcp-oauth-proxy.md)
