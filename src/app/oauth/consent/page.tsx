@@ -100,6 +100,8 @@ async function ConsentContent({ searchParams }: { searchParams: Promise<{ req?: 
           slug: true,
           subjectLogin: true,
           upstreamUrl: true,
+          upstreamAuthScheme: true,
+          accessTokenEnc: true,
           defaultScopes: true,
         },
       },
@@ -146,6 +148,15 @@ async function ConsentContent({ searchParams }: { searchParams: Promise<{ req?: 
           <p className="mt-2 text-sm leading-6 text-slate-500">
             Приложение запрашивает доступ к MCP-серверу через защищённый шлюз{issuerHost ? ` (${issuerHost})` : ''} на этом сайте.
           </p>
+
+          {record.integration.upstreamAuthScheme !== 'None' && !record.integration.accessTokenEnc && (
+            <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">
+              <p className="font-semibold">Внимание: сам сервис ещё не подключён к шлюзу.</p>
+              <p className="mt-1">
+                Эта кнопка разрешает приложению доступ только к шлюзу на нашем сайте, но токен внешнего сервиса для «{record.integration.name}» ещё не сохранён. Чтобы данные пошли, владельцу нужно открыть «1. Авторизация» в карточке инструмента в админке и вставить токен сервиса (или войти через OAuth со своим Client ID).
+              </p>
+            </div>
+          )}
 
           <div className="mt-6 rounded-2xl border border-slate-200 p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Приложение</p>

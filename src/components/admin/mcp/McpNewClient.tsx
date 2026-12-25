@@ -231,8 +231,8 @@ export default function McpNewClient({ callbackUrl }: { callbackUrl: string }) {
             {activeTemplate && (
               <div className="space-y-2 rounded-xl border border-blue-100 bg-blue-50 p-3.5 text-xs leading-5 text-blue-950 sm:text-sm">
                 {activeTemplate.helpText && <p>{activeTemplate.helpText}</p>}
-                {isSafeHttpsUrl(activeTemplate.helpUrl) && (
-                  <p>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                  {isSafeHttpsUrl(activeTemplate.helpUrl) && (
                     <a
                       href={activeTemplate.helpUrl}
                       target="_blank"
@@ -241,8 +241,18 @@ export default function McpNewClient({ callbackUrl }: { callbackUrl: string }) {
                     >
                       Документация / где взять параметры ↗
                     </a>
-                  </p>
-                )}
+                  )}
+                  {isSafeHttpsUrl(activeTemplate.tokenHelpUrl) && (
+                    <a
+                      href={activeTemplate.tokenHelpUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="focus-ring inline-flex min-h-11 items-center font-semibold text-blue-800 underline underline-offset-2 sm:min-h-0"
+                    >
+                      {activeTemplate.tokenHelpLabel || 'Получить готовый токен у провайдера ↗'}
+                    </a>
+                  )}
+                </div>
                 <p className="text-xs text-slate-600">Это просто подставленные в поля значения — проверьте и поменяйте любое из них перед созданием.</p>
               </div>
             )}
@@ -323,8 +333,12 @@ export default function McpNewClient({ callbackUrl }: { callbackUrl: string }) {
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900">Данные OAuth-приложения</h3>
+            <h3 className="text-sm font-semibold text-slate-900">Данные OAuth-приложения (не токен доступа)</h3>
             <p className="text-xs leading-5 text-slate-500">Приложение у провайдера (кабинет разработчика сервиса), от имени которого будет выполняться вход.</p>
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900">
+              <strong>Важно:</strong> сюда НЕ вставляйте токен доступа вида <code className="font-mono">y0__...</code> — ни в Client secret, ни в Client ID.
+              Если у вас уже есть готовый токен сервиса, оставьте оба поля пустыми: после создания инструмента вставьте токен в открытый блок <strong>«Готовый токен доступа к сервису»</strong>.
+            </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
                 id="new-tool-client-id"

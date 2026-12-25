@@ -335,7 +335,7 @@ export default function IntegrationOAuthSection({
   const saveManualToken = async () => {
     const trimmedToken = manualToken.trim()
     if (!trimmedToken) {
-      setTokenNotice({ text: 'Вставьте готовый access token в поле ниже.', tone: 'error' })
+      setTokenNotice({ text: 'Вставьте токен в поле «Готовый токен доступа (access token)» в блоке «Готовый токен доступа к сервису».', tone: 'error' })
       return
     }
     setManualTokenBusy(true)
@@ -502,14 +502,17 @@ export default function IntegrationOAuthSection({
         className="space-y-4"
       >
         <div className="grid gap-4 lg:grid-cols-2">
-          <Input
-            id="integration-oauth-client-id"
-            label="Client ID (приложение OAuth)"
-            value={oauthClientId}
-            onChange={(e) => setOauthClientId(e.target.value)}
-            autoComplete="off"
-            placeholder="client_id OAuth-приложения"
-          />
+          <div>
+            <Input
+              id="integration-oauth-client-id"
+              label="Client ID (приложение OAuth)"
+              value={oauthClientId}
+              onChange={(e) => setOauthClientId(e.target.value)}
+              autoComplete="off"
+              placeholder="client_id OAuth-приложения"
+            />
+            <p className="mt-1 text-xs leading-5 text-slate-500">Нужен только для кнопки «Войти через OAuth». Если вставляете готовый токен ниже — можно оставить пустым.</p>
+          </div>
           <div>
             <Input
               id="integration-oauth-client-secret"
@@ -521,6 +524,7 @@ export default function IntegrationOAuthSection({
               onChange={(e) => setOauthClientSecret(e.target.value)}
               placeholder={integration.hasClientSecret ? 'Сохранён — оставьте пустым, чтобы не менять' : 'Не задан'}
             />
+            <p className="mt-1 text-xs leading-5 text-slate-500">Секрет OAuth-приложения, а <strong>не токен доступа</strong> вида y0__... При вставке готового токена оставьте пустым.</p>
             {integration.hasClientSecret && (
               <label className="mt-1.5 flex min-h-11 cursor-pointer items-center gap-2 text-xs text-slate-600">
                 <input
@@ -683,8 +687,10 @@ export default function IntegrationOAuthSection({
 
       <div className="space-y-4 rounded-2xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5">
         <div>
-          <h3 className="flex items-center gap-2 text-base font-semibold text-slate-950"><Key size={20} /> Подключение токена</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-600">Стандартный вход OAuth 2.1 с PKCE. Перед открытием страницы провайдера форма выше сохраняется автоматически.</p>
+          <h3 className="flex items-center gap-2 text-base font-semibold text-slate-950"><Key size={20} /> Подключение токена сервиса</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            Этот шаг подключает <strong>наш прокси к внешнему сервису</strong>. Без него ссылка для ChatGPT не вернёт данные — даже если ChatGPT уже прошёл OAuth на нашем сайте.
+          </p>
         </div>
 
         {integration.upstreamAuthScheme === 'None' && (
@@ -693,12 +699,69 @@ export default function IntegrationOAuthSection({
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" variant="primary" size="lg" className="w-full sm:w-auto" onClick={() => void startOAuth('callback')} disabled={Boolean(startBusyMode) || settingsBusy}>
-            {startBusyMode === 'callback' ? 'Готовим вход…' : 'Войти через OAuth'}
-          </Button>
-          <span className="text-xs text-slate-500">Откроется страница провайдера в новой вкладке.</span>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="space-y-3 rounded-xl border border-emerald-200 bg-white p-4">
+            <p className="text-sm font-semibold text-slate-950">Готовый токен доступа к сервису</p>
+            <p className="text-xs leading-5 text-slate-600">
+              Самый простой способ, если токен у вас уже есть. Вставьте токен доступа сервиса (например токен Яндекса вида <code className="font-mono">y0__...</code>) — <strong>это не Client secret</strong> из настроек OAuth выше.
+            </p>
+            <Input
+              id="manual-upstream-token"
+              label="Готовый токен доступа (access token)"
+              type="password"
+              autoComplete="off"
+              value={manualToken}
+              onChange={(e) => setManualToken(e.target.value)}
+              placeholder="Вставьте токен — поле очистится после сохранения"
+            />
+            <div>
+              <Input
+                id="manual-upstream-refresh-token"
+                label="Refresh token (необязательно — включит авто-обновление)"
+                type="password"
+                autoComplete="off"
+                value={manualRefreshToken}
+                onChange={(e) => setManualRefreshToken(e.target.value)}
+                placeholder="Refresh token сервиса, если он у вас есть"
+              />
+              <p className="mt-1 text-xs leading-5 text-slate-500">
+                Если указан — сервис получит авто-продление доступа. Если пусто — токен проработает до истечения, затем его нужно будет вставить заново.
+              </p>
+            </div>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-slate-600">
+              <input
+                type="checkbox"
+                checked={skipToolCheck}
+                onChange={(e) => setSkipToolCheck(e.target.checked)}
+                className="h-4 w-4 shrink-0 rounded border-slate-300 accent-blue-600"
+              />
+              Пропустить проверку вызовом ручки (только если сервис временно недоступен)
+            </label>
+            <div>
+              <Button type="button" variant="primary" className="w-full sm:w-auto" onClick={() => void saveManualToken()} disabled={manualTokenBusy}>
+                {manualTokenBusy ? 'Проверяем и сохраняем…' : 'Проверить и сохранить токен'}
+              </Button>
+            </div>
+            <p className="text-xs leading-5 text-slate-500">Токен хранится в зашифрованном виде на сервере и никогда не отдаётся клиентам.</p>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-semibold text-slate-950">Или войти через OAuth (с авто-продлением)</p>
+            <p className="text-xs leading-5 text-slate-600">
+              Стандартный вход OAuth с PKCE: откроется страница провайдера в новой вкладке, перед этим форма выше сохраняется автоматически. Для этого нужен <strong>свой Client ID</strong> своего OAuth-приложения и зарегистрированный в нём наш callback-адрес (показан выше под полями формы).
+            </p>
+            <div>
+              <Button type="button" variant="primary" size="lg" className="w-full sm:w-auto" onClick={() => void startOAuth('callback')} disabled={Boolean(startBusyMode) || settingsBusy}>
+                {startBusyMode === 'callback' ? 'Готовим вход…' : 'Войти через OAuth'}
+              </Button>
+            </div>
+            <p className="text-xs leading-5 text-slate-500">
+              Если провайдер вместо возврата на наш сайт покажет страницу с кодом — вставьте его в поле «Если вместо автоматического возврата…» в блоке ожидания, который появится ниже.
+            </p>
+          </div>
         </div>
+
+        <InlineNotice notice={tokenNotice} />
 
         {pendingAuthorize && pendingAuthorize.mode === 'callback' && (
           <div className="space-y-4 rounded-xl border-2 border-blue-200 bg-white p-4">
@@ -754,10 +817,18 @@ export default function IntegrationOAuthSection({
               <a href={pendingAuthorize.url} target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:opacity-90 sm:w-auto">
                 Перейти на страницу входа провайдера → <ArrowSquareOut size={17} />
               </a>
-              <a href="#manual-verification-code" className={secondaryLinkClass}>Перейти к полю «2. Код подтверждения» ниже</a>
+              <a
+                href="#manual-verification-code"
+                className={secondaryLinkClass}
+                onClick={() => {
+                  if (manualCodeDetailsRef.current) manualCodeDetailsRef.current.open = true
+                }}
+              >
+                Перейти к полю «2. Код подтверждения» ниже
+              </a>
             </div>
             <p className="text-xs leading-5 text-slate-600">
-              Скопируйте код на странице провайдера и вставьте его в открытый ниже блок «Запасной способ: получить код вручную или вставить готовый токен» → «2. Код подтверждения».
+              Скопируйте код на странице провайдера и вставьте его в блоке «Вход по коду подтверждения» ниже → «2. Код подтверждения».
             </p>
             <Button type="button" variant="secondary" size="sm" onClick={() => setPendingAuthorize(null)}>Скрыть подсказку</Button>
           </div>
@@ -765,93 +836,44 @@ export default function IntegrationOAuthSection({
 
         <details ref={manualCodeDetailsRef} className="rounded-xl border border-slate-200 bg-white px-4 py-2">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-slate-900">
-            Запасной способ: получить код вручную или вставить готовый токен
+            Вход по коду подтверждения вручную (если сервис показывает код на своей странице)
           </summary>
-          <div className="space-y-5 pb-3 pt-3">
-            <div className="space-y-3 rounded-xl bg-slate-50 p-4">
-              <p className="text-sm font-semibold text-slate-900">Вход с кодом подтверждения</p>
-              <p className="text-xs leading-5 text-slate-600">
-                Откроется страница входа провайдера (с Redirect URI из дополнительных настроек, если оно заполнено, иначе со стандартным callback сервера). Если провайдер выдаёт код на своей странице — скопируйте его и вставьте ниже.
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => void startOAuth('verification_code')} disabled={Boolean(startBusyMode) || settingsBusy}>
-                  {startBusyMode === 'verification_code' ? 'Открываем…' : '1. Получить код у провайдера'}
-                </Button>
-                {startedAttempt && startedAttempt.flowMode === 'verification_code' && (
-                  <a
-                    href={startedAttempt.authorizeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-medium text-blue-700 underline underline-offset-2"
-                  >
-                    Страница входа этой попытки ↗
-                  </a>
-                )}
-              </div>
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-end">
-                <div className="min-w-0 flex-1">
-                  <Input
-                    id="manual-verification-code"
-                    label="2. Код подтверждения"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="Вставьте код подтверждения"
-                    autoComplete="off"
-                  />
-                </div>
-                <Button type="button" variant="primary" className="w-full shrink-0 sm:w-auto" onClick={() => void completeManualCode()} disabled={anyExchangeBusy}>
-                  {codeBusy ? 'Проверяем…' : '2. Обменять код и проверить'}
-                </Button>
-              </div>
+          <div className="space-y-3 pb-4 pt-3">
+            <p className="text-xs leading-5 text-slate-600">
+              Откроется страница входа провайдера (с Redirect URI из дополнительных настроек, если оно заполнено, иначе со стандартным callback сервера). Если провайдер выдаёт код на своей странице — скопируйте его и вставьте ниже.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => void startOAuth('verification_code')} disabled={Boolean(startBusyMode) || settingsBusy}>
+                {startBusyMode === 'verification_code' ? 'Открываем…' : '1. Получить код у провайдера'}
+              </Button>
+              {startedAttempt && startedAttempt.flowMode === 'verification_code' && (
+                <a
+                  href={startedAttempt.authorizeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-medium text-blue-700 underline underline-offset-2"
+                >
+                  Страница входа этой попытки ↗
+                </a>
+              )}
             </div>
-
-            <div className="space-y-3">
-              <p className="text-sm font-semibold text-slate-900">Или вставьте готовый токен</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-end">
+              <div className="min-w-0 flex-1">
                 <Input
-                  id="manual-upstream-token"
-                  label="Готовый access token"
-                  type="password"
+                  id="manual-verification-code"
+                  label="2. Код подтверждения"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="Вставьте код подтверждения"
                   autoComplete="off"
-                  value={manualToken}
-                  onChange={(e) => setManualToken(e.target.value)}
-                  placeholder="Вставьте токен — поле очистится после сохранения"
                 />
-                <div>
-                  <Input
-                    id="manual-upstream-refresh-token"
-                    label="Refresh token (необязательно — включит авто-обновление)"
-                    type="password"
-                    autoComplete="off"
-                    value={manualRefreshToken}
-                    onChange={(e) => setManualRefreshToken(e.target.value)}
-                    placeholder="Refresh token сервиса, если он у вас есть"
-                  />
-                </div>
               </div>
-              <p className="text-xs leading-5 text-slate-500">
-                Если заполнено — сервис получит авто-продление доступа. Если пусто — при ручной вставке только одного access token авто-продление недоступно и токен потребуется обновить вручную после истечения.
-              </p>
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-slate-600">
-                <input
-                  type="checkbox"
-                  checked={skipToolCheck}
-                  onChange={(e) => setSkipToolCheck(e.target.checked)}
-                  className="h-4 w-4 shrink-0 rounded border-slate-300 accent-blue-600"
-                />
-                Пропустить проверку вызовом ручки (только если сервис временно недоступен)
-              </label>
-              <div>
-                <Button type="button" variant="primary" className="w-full sm:w-auto" onClick={() => void saveManualToken()} disabled={manualTokenBusy}>
-                  {manualTokenBusy ? 'Проверяем и сохраняем…' : 'Проверить и сохранить токен'}
-                </Button>
-              </div>
-              <p className="text-xs leading-5 text-slate-500">Токен хранится в зашифрованном виде на сервере и никогда не отдаётся клиентам (приложения получают отдельные токены нашего OAuth-сервера).</p>
+              <Button type="button" variant="primary" className="w-full shrink-0 sm:w-auto" onClick={() => void completeManualCode()} disabled={anyExchangeBusy}>
+                {codeBusy ? 'Проверяем…' : '2. Обменять код и проверить'}
+              </Button>
             </div>
           </div>
         </details>
-
-        <InlineNotice notice={tokenNotice} />
 
         {showRevokeServiceLink && (
           <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-700">

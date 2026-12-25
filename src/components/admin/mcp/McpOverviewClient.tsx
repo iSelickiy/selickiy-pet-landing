@@ -141,6 +141,15 @@ function IntegrationSummaryCard({
         <CopyButton text={integration.mcpUrl} className="shrink-0" />
       </div>
 
+      {integration.upstreamAuthScheme !== 'None' && !integration.hasAccessToken && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900">
+          <p className="font-semibold">Токен сервиса не подключён — ссылка для ChatGPT пока не отдаст данные.</p>
+          <p className="mt-0.5">
+            Нажмите «Настроить и ручки» и подключите токен в блоке «1. Авторизация во внешнем сервисе» (авторизация ChatGPT на этом сайте не подключает сам сервис).
+          </p>
+        </div>
+      )}
+
       <dl className="grid gap-2 text-xs text-slate-600 sm:grid-cols-3">
         <div>
           <dt className="text-slate-500">Аккаунт сервиса</dt>

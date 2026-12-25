@@ -181,13 +181,14 @@ describe('createBlankOAuthFormValues and applyTemplateToFormValues', () => {
     expect(createBlankOAuthFormValues().name).toBe('')
   })
 
-  it('fills template values into a blank form including upstreamRedirectUri and userInfoUrl when provided by template', () => {
+  it('fills template values without prefilling third-party oauthClientId (only user-owned client_id works with our callback)', () => {
     const nonManual = OAUTH_FORM_TEMPLATES.filter((t) => t.key !== 'manual')
     expect(nonManual.length).toBeGreaterThan(0)
 
     for (const template of nonManual) {
       const values = applyTemplateToFormValues(template.key)
       expect(values.oauthClientSecret).toBe('')
+      expect(values.oauthClientId).toBe('')
       for (const [key, expected] of Object.entries(template.values)) {
         expect(values[key as keyof typeof values]).toBe(expected)
       }

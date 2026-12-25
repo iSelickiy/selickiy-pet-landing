@@ -111,6 +111,16 @@ export default function IntegrationConnectSection({
         <p className="admin-card-description">Добавьте этот адрес в ChatGPT или другой MCP-клиент — клиент получит собственный OAuth-токен и никогда не увидит токен подключённого сервиса.</p>
       </div>
 
+      {integration.upstreamAuthScheme !== 'None' && !integration.hasAccessToken && (
+        <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+          <p className="font-semibold">Токен внешнего сервиса ещё не подключён — ссылка для ChatGPT пока не отдаст данные.</p>
+          <p className="mt-1 text-xs leading-5 text-amber-900 sm:text-sm">
+            OAuth в ChatGPT авторизует приложение только на нашем прокси, но сам прокси пока не может обратиться к сервису без его токена.
+            Сначала откройте блок <a href="#oauth" className="font-semibold text-blue-800 underline underline-offset-2">«1. Авторизация во внешнем сервисе»</a> выше и вставьте готовый токен в открытое поле «Готовый токен доступа к сервису» (или нажмите «Войти через OAuth» со своим Client ID).
+          </p>
+        </div>
+      )}
+
       <div className="space-y-3 rounded-2xl border border-blue-100 bg-blue-50/50 p-4">
         <code className="block break-all font-mono text-sm font-semibold text-slate-950 sm:text-base">{integration.mcpUrl}</code>
         <div className="flex flex-wrap items-center gap-3">
