@@ -17,7 +17,6 @@ export function tokensMatch(received, expected) {
 export const containerActions = new Set(['start', 'stop', 'restart'])
 export const protectedContainers = new Set([
   'bigvps-control',
-  'obsidian-couchdb',
   'selickiy-landing-app-1',
   'selickiy-landing-db-1',
   'selickiy-landing-migrate-1',

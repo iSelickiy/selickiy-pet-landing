@@ -9,7 +9,7 @@ import StatusMessage from '@/components/admin/StatusMessage'
 import { readApiError } from '@/lib/clientApi'
 import type { ContainerAction, ServerOverview, ServiceSummary } from '@/lib/infrastructureTypes'
 
-const protectedContainers = new Set(['bigvps-control', 'obsidian-couchdb', 'selickiy-landing-app-1', 'selickiy-landing-db-1', 'selickiy-landing-migrate-1', 'traefik'])
+const protectedContainers = new Set(['bigvps-control', 'selickiy-landing-app-1', 'selickiy-landing-db-1', 'selickiy-landing-migrate-1', 'traefik'])
 
 function formatBytes(bytes: number) {
   const value = bytes / 1024 ** 3
